@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CS2 Case & Crash</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b0e14;--p1:#141923;--p2:#1c2331;--bd:#2a3447;--ac:#f59e0b;--gn:#10b981;--rd:#ef4444;--bl:#3b82f6;--tx:#f3f4f6;--mt:#8b95a5}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--tx);max-width:920px;margin:0 auto;padding:8px;user-select:none}
+.hdr{background:var(--p1);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;flex-wrap:wrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{background:none;border:1px solid transparent;color:var(--mt);padding:6px 10px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer}
+.nav button.active{background:var(--p2);border-color:var(--ac);color:#fff}
+.bal-wrap{display:flex;align-items:center;gap:6px}
+.bal{background:rgba(16,185,129,.15);border:1px solid var(--gn);color:#34d399;padding:5px 10px;border-radius:7px;font-weight:800;font-size:13px}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--p1);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+h2{font-size:14px;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.btn{background:var(--ac);color:#000;border:none;padding:9px 12px;border-radius:7px;font-weight:800;font-size:12px;cursor:pointer;text-transform:uppercase}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-g{background:var(--gn);color:#fff}.btn-r{background:var(--rd);color:#fff}.btn-b{background:var(--bl);color:#fff}.btn-d{background:#273142;color:#fff}.btn-s{padding:5px 9px;font-size:11px}
+.r-common{--rc:#9ca3af}.r-uncommon{--rc:#3b82f6}.r-rare{--rc:#8b5cf6}.r-mythical{--rc:#ec4899}.r-legendary{--rc:#ef4444}.r-ancient{--rc:#eab308}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.scard{background:var(--p2);border:1px solid var(--bd);border-bottom:3px solid var(--rc);border-radius:8px;padding:7px;text-align:center;cursor:pointer}
+.scard.sel{outline:2px solid var(--ac);background:#252f42}
+.art{height:50px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 25%,transparent),transparent 70%);margin:4px 0}
+.art svg{width:85%;height:42px}
+/* Cases */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cbox{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:12px;text-align:center;cursor:pointer;transition:.15s}
+.cbox:hover{border-color:var(--ac);transform:translateY(-2px)}
+.crate{width:110px;height:74px;margin:0 auto 8px;border-radius:8px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.2)}
+.crate-top{width:70%;height:6px;background:rgba(0,0,0,.45);border-radius:3px;margin-bottom:6px}
+.crate-lock{width:22px;height:16px;border:2px solid rgba(255,255,255,.5);border-radius:4px;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+.cstage{background:radial-gradient(circle,#1e293b,#0b0e14);border:1px solid var(--bd);border-radius:10px;padding:16px;text-align:center;margin-bottom:12px}
+.cctrl{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pills{display:flex;gap:3px;background:var(--p2);padding:3px;border-radius:7px;border:1px solid var(--bd)}
+.pills button{background:none;border:none;color:var(--mt);padding:5px 9px;border-radius:5px;font-weight:800;font-size:11px;cursor:pointer}
+.pills button.active{background:var(--ac);color:#000}
+.rwrap{position:relative;overflow:hidden;height:98px;background:#080b10;border:1px solid var(--bd);border-radius:8px;margin:8px 0}
+.rpin{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--ac);z-index:5}
+.rtrack{display:flex;height:100%;align-items:center;will-change:transform}
+.rslot{min-width:110px;height:86px;margin:0 3px;background:var(--p2);border-bottom:3px solid var(--rc);border-radius:6px;padding:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.drops{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
+.dcard{background:var(--p2);border:1px solid var(--rc);border-radius:8px;padding:8px;text-align:center}
+/* Upgrader */
+.utop{display:grid;grid-template-columns:1fr 210px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+@media(max-width:650px){.utop{grid-template-columns:1fr}}
+.uslot{background:var(--p2);border:1px dashed #3b475e;border-radius:10px;padding:10px;min-height:140px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.wwrap{position:relative;width:200px;height:200px;margin:0 auto}
+.wring{position:absolute;inset:0;border-radius:50%;border:6px solid #1e293b;box-shadow:inset 0 0 15px rgba(0,0,0,.8)}
+.wptr-arm{position:absolute;inset:0;z-index:10;transition:transform 3s cubic-bezier(.15,.85,.22,1)}
+.wptr-tip{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #fff;filter:drop-shadow(0 2px 4px #000)}
+.wmid{position:absolute;inset:38px;background:var(--p1);border-radius:50%;border:2px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5}
+.ubar{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.ubar button{background:var(--p2);border:1px solid var(--bd);color:#fff;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+.ubar button.active{background:var(--ac);color:#000}
+.ulists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:650px){.ulists{grid-template-columns:1fr}}
+/* Crash */
+.carena{height:160px;background:radial-gradient(circle at bottom,#1e293b,#080b10);border:1px solid var(--bd);border-radius:10px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:10px}
+.rk{position:absolute;bottom:14px;left:18px;font-size:30px;transition:transform .1s linear}
+input,select{background:var(--p2);border:1px solid var(--bd);color:#fff;padding:8px;border-radius:7px;font-size:13px;width:100%;outline:none}
+.row{background:var(--p2);padding:8px 10px;border-radius:7px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+.ref-box{background:rgba(59,130,246,.12);border:1px solid var(--bl);border-radius:8px;padding:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div style="font-weight:900;font-size:15px">⚡ CS2<span style="color:var(--ac)">CASE</span></div>
+  <div class="nav">
+    <button class="active" onclick="goTab('cases',this)">Кейсы</button>
+    <button onclick="goTab('upgrade',this)">Апгрейды</button>
+    <button onclick="goTab('crash',this)">Ракетка</button>
+    <button onclick="goTab('inv',this)">Инвентарь</button>
+    <button onclick="goTab('bonus',this)">Пополнение</button>
+  </div>
+  <div class="bal-wrap">
+    <div class="bal">🪙 <span id="bal">350</span></div>
+    <button class="btn btn-s btn-g" onclick="document.querySelectorAll('.nav button')[4].click()">+</button>
+  </div>
+</div>
+
+<!-- CASES -->
+<div id="tab-cases" class="tab active">
+  <div id="clist-view" class="card">
+    <h2>Кейсы CS2</h2>
+    <div class="cgrid" id="cgrid"></div>
+  </div>
+  <div id="copen-view" class="card" style="display:none">
+    <div class="cstage">
+      <div class="crate" id="st-crate"><div class="crate-top"></div><div class="crate-lock">🔒</div></div>
+      <div style="font-size:17px;font-weight:800" id="st-name">Кейс</div>
+      <div style="font-size:12px;color:var(--mt);margin-top:3px" id="st-sub"></div>
+      <div class="cctrl">
+        <button class="btn btn-g" id="st-btn" style="min-width:170px" onclick="openCaseNow()">Открыть</button>
+        <div class="pills" id="qty-box">
+          <button class="active" onclick="setQty(1,this)">1</button>
+          <button onclick="setQty(2,this)">2</button>
+          <button onclick="setQty(3,this)">3</button>
+          <button onclick="setQty(5,this)">5</button>
+        </div>
+        <div class="pills" id="spd-box">
+          <button class="active" onclick="setSpd('normal',this)">Обычное</button>
+          <button onclick="setSpd('fast',this)">Быстро</button>
+        </div>
+      </div>
+      <div id="r-cont" style="display:none;margin-top:12px"></div>
+      <div id="d-cont" class="drops" style="display:none"></div>
+    </div>
+    <h2>Содержимое кейса</h2>
+    <div class="grid" id="st-items"></div>
+  </div>
+</div>
+
+<!-- UPGRADER -->
+<div id="tab-upgrade" class="tab">
+  <div class="card">
+    <h2>Апгрейды</h2>
+    <div class="utop">
+      <div class="uslot" id="u-left"><div style="font-size:12px;color:var(--mt)">Выберите ваш скин</div></div>
+      <div class="wwrap">
+        <div class="wring" id="w-ring"></div>
+        <div class="wptr-arm" id="w-arm"><div class="wptr-tip"></div></div>
+        <div class="wmid">
+          <div style="font-size:19px;font-weight:900;color:#f59e0b" id="u-pct">0.00%</div>
+          <div style="font-size:10px;color:var(--mt)" id="u-mult">0.00x</div>
+        </div>
+      </div>
+      <div class="uslot" id="u-right"><div style="font-size:12px;color:var(--mt)">Выберите цель</div></div>
+    </div>
+    <div class="ubar" id="u-bar">
+      <button class="btn btn-g" id="u-btn" onclick="runUpgrade()" disabled>Апгрейд</button>
+      <button onclick="pickAuto('75',this)">75%</button>
+      <button onclick="pickAuto('50',this)">50%</button>
+      <button onclick="pickAuto('25',this)">25%</button>
+      <button onclick="pickAuto('2',this)">x2</button>
+      <button onclick="pickAuto('5',this)">x5</button>
+      <button onclick="pickAuto('10',this)">x10</button>
+    </div>
+    <div class="ulists">
+      <div><div style="font-size:11px;color:var(--mt);margin-bottom:5px">МОЙ ИНВЕНТАРЬ</div><div class="grid" style="max-height:250px;overflow-y:auto" id="u-inv"></div></div>
+      <div><div style="font-size:11px;color:var(--mt);margin-bottom:5px">ЦЕЛЬ АПГРЕЙДА</div><div class="grid" style="max-height:250px;overflow-y:auto" id="u-dst"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CRASH -->
+<div id="tab-crash" class="tab">
+  <div class="card">
+    <h2>Ракетка</h2>
+    <div class="carena">
+      <div class="rk" id="rk">🚀</div>
+      <div style="font-size:38px;font-weight:900;z-index:2" id="cx">1.00x</div>
+      <div style="font-size:12px;color:var(--mt);z-index:2" id="cmsg">Сделайте ставку</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="btn btn-s" id="m-coin" onclick="setCMode('coin')">Монетами</button>
+      <button class="btn btn-s btn-d" id="m-skin" onclick="setCMode('skin')">Скином</button>
+    </div>
+    <div id="box-coin" style="display:grid;grid-template-columns:1fr auto auto auto;gap:5px;margin-bottom:8px">
+      <input type="number" id="cinp" value="50" min="1">
+      <button class="btn btn-s btn-d" onclick="modBet(.5)">1/2</button>
+      <button class="btn btn-s btn-d" onclick="modBet(2)">2x</button>
+      <button class="btn btn-s btn-d" onclick="modBet('max')">MAX</button>
+    </div>
+    <div id="box-skin" style="display:none;margin-bottom:8px"><select id="csel"></select></div>
+    <button class="btn btn-g" id="cbtn" onclick="clickCrash()">Запустить</button>
+  </div>
+</div>
+
+<!-- INV -->
+<div id="tab-inv" class="tab">
+  <div class="card">
+    <h2>Инвентарь <button class="btn btn-s btn-r" onclick="sellAll()">Продать всё</button></h2>
+    <div class="grid" id="inv-grid"></div>
+  </div>
+</div>
+
+<!-- TOPUP, REFERRALS & BONUS -->
+<div id="tab-bonus" class="tab">
+  <div class="card">
+    <h2>💳 Пополнение и Промокоды</h2>
+    <div style="font-size:12px;color:var(--mt);margin-bottom:8px">
+      Введите секретный код пополнения или бонус-код от администратора:
+    </div>
+    <div style="display:flex;gap:6px">
+      <input type="text" id="pinp" placeholder="Введите код...">
+      <button class="btn btn-g" onclick="useSecretCode()">Активировать</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>👥 Реферальная программа (50%)</h2>
+    <div style="font-size:12px;color:var(--mt)">
+      Приглашайте друзей в бота по вашей ссылке — вы получаете <b style="color:var(--gn)">50% от каждого их пополнения</b>!
+    </div>
+    <div class="ref-box">
+      <div style="font-size:11px;color:var(--mt);margin-bottom:4px">Ваша реферальная ссылка для Telegram:</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="ref-link" readonly>
+        <button class="btn btn-s btn-b" onclick="copyRef()">Копировать</button>
+      </div>
+      <div style="font-size:11px;color:var(--mt);margin-top:6px" id="ref-status">Пригласитель: не привязан</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Профиль и Бонусы</h2>
+    <div class="row"><div><b>Оборот / Ранг</b><div style="font-size:11px;color:var(--mt)" id="st-w">0 🪙 • Новичок</div></div><b style="color:var(--ac)" id="st-cb">Кешбэк 10%</b></div>
+    <div class="row"><div><b>Доступный кешбэк</b><div style="font-size:11px;color:var(--mt)" id="cb-val">0 🪙</div></div><button class="btn btn-s btn-g" id="cb-btn" onclick="takeCB()">Забрать</button></div>
+    <div class="row"><div><b>Кейс раз в 5 мин</b><div style="font-size:11px;color:var(--mt)">Зависит от ранга</div></div><button class="btn btn-s btn-b" id="b5-btn" onclick="takeB5()">Открыть</button></div>
+  </div>
+
+  <div class="card"><h2>Задания</h2><div id="q-box"></div></div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+const BOT_USERNAME = 'fever_cs2_crash_bot';
+
+const RHEX={common:'#9ca3af',uncommon:'#3b82f6',rare:'#8b5cf6',mythical:'#ec4899',legendary:'#ef4444',ancient:'#eab308'};
+function wSVG(t,c){
+  if(t==='knife')return`<svg viewBox="0 0 120 40"><path d="M10 24 L38 20 L42 26 L12 30 Z" fill="#222"/><path d="M38 20 Q78 8 112 16 Q85 28 42 26 Z" fill="${c}"/></svg>`;
+  if(t==='pistol')return`<svg viewBox="0 0 120 40"><path d="M32 10 H85 V21 H52 L45 35 H30 L36 21 H32 Z" fill="${c}"/></svg>`;
+  if(t==='sniper')return`<svg viewBox="0 0 120 40"><rect x="5" y="18" width="110" height="5" rx="2" fill="${c}"/><path d="M10 23 L25 32 L40 23 Z" fill="#1f2937"/><rect x="42" y="11" width="32" height="5" rx="2" fill="#111"/></svg>`;
+  return`<svg viewBox="0 0 120 40"><path d="M8 22 L28 16 H82 L112 18 V22 H80 L72 33 L62 32 L68 22 H35 L25 31 L10 30 Z" fill="${c}"/></svg>`;
+}
+const GUNS=[
+  {n:'P250',t:'pistol',b:6},{n:'Glock-18',t:'pistol',b:10},{n:'USP-S',t:'pistol',b:16},{n:'Desert Eagle',t:'pistol',b:32},
+  {n:'MP9',t:'rifle',b:12},{n:'FAMAS',t:'rifle',b:24},{n:'M4A1-S',t:'rifle',b:48},{n:'M4A4',t:'rifle',b:54},
+  {n:'AK-47',t:'rifle',b:65},{n:'AWP',t:'sniper',b:95},{n:'★ Штык-нож M9',t:'knife',b:360},{n:'★ Керамбит',t:'knife',b:480},{n:'★ Нож-бабочка',t:'knife',b:620}
+];
+const PATS=[
+  {n:'Песчаная дюна',m:1,r:'common'},{n:'Сетка',m:1.4,r:'common'},{n:'Карамель',m:2,r:'uncommon'},{n:'Нитро',m:2.7,r:'uncommon'},
+  {n:'Красная линия',m:3.5,r:'rare'},{n:'Рельсотрон',m:4.5,r:'rare'},{n:'Неонуар',m:6,r:'mythical'},{n:'Азимов',m:7.8,r:'mythical'},
+  {n:'Вулкан',m:10.5,r:'legendary'},{n:'Вой',m:14,r:'legendary'},{n:'Градиент',m:19,r:'ancient'},{n:'История о драконе',m:26,r:'ancient'}
+];
+const SKINS=[];let idc=1;
+GUNS.forEach(g=>PATS.forEach((p,i)=>{
+  if(g.t==='knife'&&i<4)return;
+  const r=g.t==='knife'?'ancient':p.r,pr=Math.max(5,Math.round(g.b*p.m));
+  SKINS.push({id:'s'+idc++,w:g.n,s:p.n,t:g.t,p:pr,r});
+  SKINS.push({id:'s'+idc++,w:'StatTrak™ '+g.n,s:p.n,t:g.t,p:Math.round(pr*1.45),r});
+}));
+SKINS.sort((a,b)=>a.p-b.p);
+const SMAP=Object.fromEntries(SKINS.map(s=>[s.id,s]));
+const getS=id=>SMAP[id]||SKINS[0];
+
+const pickRange=(minP,maxP,cnt)=>{
+  const arr=SKINS.filter(s=>s.p>=minP&&s.p<=maxP);
+  if(arr.length<=cnt)return arr;
+  const step=(arr.length-1)/(cnt-1);
+  return Array.from({length:cnt},(_,i)=>arr[Math.round(i*step)]);
+};
+
+const CASES=[
+  {id:'c1',name:'Бесплатный',price:0,cd:60000,bg:'linear-gradient(135deg,#334155,#0f172a)',bd:'#64748b',
+   items:pickRange(5,25,8), weights:[52,25,12,6,3,1.2,0.6,0.2]},
+  {id:'c2',name:'Армейский',price:65,bg:'linear-gradient(135deg,#1e3a8a,#0f172a)',bd:'#3b82f6',
+   items:pickRange(20,220,10), weights:[42,26,14,8,4.5,2.5,1.5,0.8,0.5,0.2]},
+  {id:'c3',name:'Засекреченный',price:320,bg:'linear-gradient(135deg,#581c87,#1e1b4b)',bd:'#a855f7',
+   items:pickRange(110,1100,10), weights:[44,25,14,7.5,4.2,2.4,1.4,0.8,0.5,0.2]},
+  {id:'c4',name:'Тайный',price:1300,bg:'linear-gradient(135deg,#7f1d1d,#1f1215)',bd:'#ef4444',
+   items:pickRange(500,4800,10), weights:[45,25,13.5,7.5,4,2.2,1.3,0.8,0.5,0.2]},
+  {id:'c5',name:'Ножевой',price:4800,bg:'linear-gradient(135deg,#713f12,#1c1917)',bd:'#eab308',
+   items:pickRange(1800,23500,10), weights:[46,24,13.5,7.5,4,2.2,1.3,0.8,0.5,0.2]}
+];
+
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+const defaultMyId = tgUser ? String(tgUser.id) : String(Math.floor(100000 + Math.random() * 900000));
+
+let st=JSON.parse(localStorage.getItem('cs2_v10'))||{
+  myId: defaultMyId,
+  refBy: null,
+  bal:350,wager:0,lost:0,
+  inv:[{uid:1,id:SKINS[10].id}],
+  usedTopups:[],
+  promoUses:{},
+  lFree:0,lB5:0,
+  cnt:{cr:0,cs:0,up:0},
+  qDone:[]
+};
+if (tgUser && String(tgUser.id) !== st.myId) st.myId = String(tgUser.id);
+
+(function checkReferralEntry(){
+  const urlParams = new URLSearchParams(window.location.search);
+  let startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || urlParams.get('tgWebAppStartParam') || urlParams.get('ref') || '';
+  if (startParam.startsWith('ref_')) {
+    const inviterId = startParam.replace('ref_', '').trim();
+    if (inviterId && inviterId !== st.myId && !st.refBy) {
+      st.refBy = inviterId;
+    }
+  }
+})();
+
+const save=()=>{localStorage.setItem('cs2_v10',JSON.stringify(st));render()};
+function rank(){const w=st.wager;return w>=50000?{n:'Глобал',cb:20,t:4}:w>=15000?{n:'Беркут',cb:16,t:3}:w>=4000?{n:'Калаш',cb:13,t:2}:w>=1000?{n:'Сильвер',cb:11,t:1}:{n:'Новичок',cb:10,t:0}}
+const totalActions=()=>st.cnt.cr+st.cnt.cs+st.cnt.up;
+const isNewbieBoost=()=>totalActions()<4;
+
+function goTab(t,btn){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  btn.classList.add('active');
+  if(t==='cases'){curCase=null;document.getElementById('copen-view').style.display='none';document.getElementById('clist-view').style.display='block';}
+  render();
+}
+
+function cardHTML(s,attr='',sel=false){
+  return`<div class="scard r-${s.r} ${sel?'sel':''}" ${attr}><div style="font-size:11px;font-weight:800;color:var(--ac)">${s.p} 🪙</div><div class="art">${wSVG(s.t,RHEX[s.r])}</div><div style="font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.w}</div><div style="font-size:10px;color:var(--mt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.s}</div></div>`;
+}
+
+// === CASES ===
+let curCase=null,qty=1,spd='normal';
+function setQty(q,b){qty=q;document.querySelectorAll('#qty-box button').forEach(x=>x.classList.remove('active'));b.classList.add('active');updCaseBtn()}
+function setSpd(s,b){spd=s;document.querySelectorAll('#spd-box button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+
+function openCasePage(id){
+  curCase=id;qty=1;const c=CASES.find(x=>x.id===id);
+  document.getElementById('clist-view').style.display='none';
+  document.getElementById('copen-view').style.display='block';
+  document.getElementById('r-cont').style.display='none';
+  document.getElementById('d-cont').style.display='none';
+  const cr=document.getElementById('st-crate');cr.style.background=c.bg;cr.style.border='2px solid '+c.bd;
+  document.getElementById('st-name').innerText=c.name;
+  document.getElementById('st-sub').innerText=c.price===0?'Бесплатно раз в минуту':`Стоимость: ${c.price} 🪙`;
+  document.getElementById('qty-box').style.display=c.price===0?'none':'flex';
+  document.querySelectorAll('#qty-box button').forEach((b,i)=>b.classList.toggle('active',i===0));
+  updCaseBtn();
+  document.getElementById('st-items').innerHTML=c.items.map(s=>cardHTML(s)).join('');
+}
+
+function updCaseBtn(){
+  if(!curCase)return;
+  const c=CASES.find(x=>x.id===curCase),b=document.getElementById('st-btn');
+  if(c.price===0){const l=Math.ceil((st.lFree+c.cd-Date.now())/1000);b.disabled=l>0;b.innerText=l>0?`Ждать ${l}с`:'Открыть бесплатно'}
+  else{b.disabled=false;b.innerText=`Открыть за ${c.price*qty} 🪙`}
+}
+
+function dropItem(c, forceVisual=false){
+  let weights=[...c.weights];
+  if(!forceVisual){
+    if(isNewbieBoost()){
+      weights=weights.map((w,i)=>(i>=3&&i<=5)?w*6:w*0.5);
+    }else{
+      weights=weights.map((w,i)=>i<=1?w*2.2:w*0.35);
+    }
+  }
+  const tot=weights.reduce((a,b)=>a+b,0);
+  let r=Math.random()*tot;
+  for(let i=0;i<c.items.length;i++){if(r<weights[i])return c.items[i];r-=weights[i]}
+  return c.items[0];
+}
+
+function openCaseNow(){
+  const c=CASES.find(x=>x.id===curCase),n=c.price===0?1:qty,cost=c.price*n;
+  if(c.price===0){if(Date.now()<st.lFree+c.cd)return;st.lFree=Date.now()}
+  else{if(st.bal<cost)return alert('Не хватает монет!');st.bal-=cost;st.wager+=cost}
+  const won=[];let sum=0;
+  for(let i=0;i<n;i++){
+    const s=dropItem(c,false),uid=Date.now()+Math.random();
+    won.push({uid,s});sum+=s.p;st.inv.push({uid,id:s.id});
+    st.cnt.cs++;
+  }
+  if(cost>sum)st.lost+=(cost-sum);
+  save();
+
+  const rc=document.getElementById('r-cont'),dc=document.getElementById('d-cont');
+  dc.style.display='none';
+  if(spd==='fast'){rc.style.display='none';showDropCards(won);return;}
+  rc.style.display='block';
+  const winIdx=45;
+  rc.innerHTML=won.map((w,idx)=>{
+    let sl='';
+    for(let j=0;j<65;j++){
+      const s=j===winIdx?w.s:dropItem(c,true);
+      sl+=`<div class="rslot r-${s.r}"><div style="width:85px;height:40px">${wSVG(s.t,RHEX[s.r])}</div><div style="font-size:9px;font-weight:700;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.w}</div><div style="font-size:9px;color:var(--ac)">${s.p} 🪙</div></div>`;
+    }
+    return`<div class="rwrap"><div class="rpin"></div><div class="rtrack" id="rt-${idx}">${sl}</div></div>`;
+  }).join('');
+
+  requestAnimationFrame(()=>{
+    won.forEach((_,idx)=>{
+      const tr=document.getElementById('rt-'+idx);
+      const halfW=tr.parentElement.offsetWidth/2;
+      const shift=winIdx*116+58-halfW;
+      tr.style.transition='transform 2.6s cubic-bezier(.12,.85,.22,1)';
+      tr.style.transform=`translateX(-${shift}px)`;
+    });
+    setTimeout(()=>showDropCards(won),2700);
+  });
+}
+
+function showDropCards(won){
+  const dc=document.getElementById('d-cont');
+  dc.style.display='grid';
+  dc.innerHTML=won.map(w=>`
+    <div class="dcard r-${w.s.r}">
+      <div class="art">${wSVG(w.s.t,RHEX[w.s.r])}</div>
+      <div style="font-size:11px;font-weight:800">${w.s.w} | ${w.s.s}</div>
+      <div style="font-size:11px;color:var(--ac);font-weight:700;margin:2px 0 6px">${w.s.p} 🪙</div>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-s btn-g" style="flex:1" onclick="sellDrop(${w.uid},this)">Продать</button>
+        <button class="btn btn-s btn-b" style="flex:1" onclick="upgDrop(${w.uid})">В апгрейд</button>
+      </div>
+    </div>`).join('');
+}
+
+function sellDrop(uid,b){
+  const i=st.inv.findIndex(x=>x.uid===uid);if(i===-1)return;
+  const p=getS(st.inv[i].id).p;st.inv.splice(i,1);st.bal+=p;
+  b.closest('.dcard').innerHTML=`<div style="padding:18px;color:var(--gn);font-weight:800">Продано +${p} 🪙</div>`;save();
+}
+function upgDrop(uid){if(!st.inv.some(x=>x.uid===uid))return;uSrc=uid;uDst=null;document.querySelectorAll('.nav button')[1].click()}
+
+// === UPGRADER ===
+let uSrc=null,uDst=null,uSpin=false,armAng=0;
+
+function drawWheel(pct){
+  const ring=document.getElementById('w-ring');
+  const deg=(pct/100)*360;
+  ring.style.background=`conic-gradient(#f59e0b 0deg ${deg}deg, #1e293b ${deg}deg 360deg)`;
+}
+
+function uMath(){
+  const it=st.inv.find(x=>x.uid===uSrc),s=it?getS(it.id):null,d=uDst?getS(uDst):null;
+  if(!s||!d)return{s,d,pct:0,m:0};
+  const m=+(d.p/s.p).toFixed(2);
+  const pct=Math.min(75,Math.max(4,+((s.p/d.p)*82).toFixed(2)));
+  return{s,d,pct,m};
+}
+
+function pickAuto(mode,btn){
+  if(uSpin)return;
+  const it=st.inv.find(x=>x.uid===uSrc);
+  if(!it)return alert('Сначала выберите ваш скин слева!');
+  const s=getS(it.id);
+  document.querySelectorAll('#u-bar button').forEach(x=>x.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+
+  let targetP=s.p*2;
+  if(mode==='75')targetP=s.p*(82/75);
+  else if(mode==='50')targetP=s.p*(82/50);
+  else if(mode==='25')targetP=s.p*(82/25);
+  else targetP=s.p*Number(mode);
+
+  const cands=SKINS.filter(x=>x.p>s.p);
+  if(!cands.length)return;
+  let best=cands[0],bestDiff=Math.abs(cands[0].p-targetP);
+  cands.forEach(x=>{const df=Math.abs(x.p-targetP);if(df<bestDiff){best=x;bestDiff=df}});
+  uDst=best.id;
+  renderUpg();
+}
+
+function runUpgrade(){
+  if(uSpin)return;
+  const{s,d,pct}=uMath();if(!s||!d)return;
+  uSpin=true;document.getElementById('u-btn').disabled=true;
+
+  const boost=isNewbieBoost();
+  st.inv=st.inv.filter(x=>x.uid!==uSrc);
+  st.wager+=s.p;st.cnt.up++;
+  save();
+
+  const realChance=boost?Math.min(85,pct*1.35):(pct*0.45);
+  const win=(Math.random()*100)<realChance;
+  const winDeg=(pct/100)*360;
+  const stopDeg=win?(Math.random()*Math.max(2,winDeg-6)+3):(winDeg+Math.random()*Math.max(2,360-winDeg-6)+3);
+  const curRot=armAng%360;
+  armAng+=360*5+((stopDeg-curRot+360)%360);
+  document.getElementById('w-arm').style.transform=`rotate(${armAng}deg)`;
+
+  setTimeout(()=>{
+    uSpin=false;
+    if(win){
+      const nUid=Date.now()+Math.random();
+      st.inv.push({uid:nUid,id:d.id});
+      uSrc=nUid;uDst=null;
+      save();
+      alert(`✅ УСПЕХ! Вы получили ${d.w} | ${d.s} (${d.p} 🪙)!`);
+    }else{
+      st.lost+=s.p;uSrc=null;uDst=null;
+      save();
+      alert('💥 Не зашло! Скин сгорел.');
+    }
+  },3100);
+}
+
+function renderUpg(){
+  const{s,d,pct,m}=uMath();
+  document.getElementById('u-pct').innerText=pct.toFixed(2)+'%';
+  document.getElementById('u-mult').innerText=m.toFixed(2)+'x';
+  drawWheel(pct);
+  document.getElementById('u-left').innerHTML=s?`<div style="width:110px">${wSVG(s.t,RHEX[s.r])}</div><b style="font-size:11px">${s.w} | ${s.s}</b><span style="color:var(--ac);font-size:11px;font-weight:800">${s.p} 🪙</span>`:`<div style="font-size:12px;color:var(--mt)">Выберите ваш скин</div>`;
+  document.getElementById('u-right').innerHTML=d?`<div style="width:110px">${wSVG(d.t,RHEX[d.r])}</div><b style="font-size:11px">${d.w} | ${d.s}</b><span style="color:var(--gn);font-size:11px;font-weight:800">${d.p} 🪙</span>`:`<div style="font-size:12px;color:var(--mt)">Выберите цель</div>`;
+  document.getElementById('u-btn').disabled=!(s&&d)||uSpin;
+  document.getElementById('u-inv').innerHTML=st.inv.map(i=>cardHTML(getS(i.id),`onclick="if(!uSpin){uSrc=${i.uid};uDst=null;renderUpg()}"`,i.uid===uSrc)).join('')||'<div style="font-size:11px;color:var(--mt)">Пусто</div>';
+  document.getElementById('u-dst').innerHTML=SKINS.filter(x=>!s||x.p>s.p).slice(0,90).map(x=>cardHTML(x,`onclick="if(!uSpin){uDst='${x.id}';renderUpg()}"`,x.id===uDst)).join('');
+}
+
+// === CRASH ===
+let cm='coin',cp='idle',cx=1,cstop=1,cbet=0,ctmr=null;
+function setCMode(m){if(cp!=='idle')return;cm=m;document.getElementById('box-coin').style.display=m==='coin'?'grid':'none';document.getElementById('box-skin').style.display=m==='skin'?'block':'none';document.getElementById('m-coin').className=m==='coin'?'btn btn-s':'btn btn-s btn-d';document.getElementById('m-skin').className=m==='skin'?'btn btn-s':'btn btn-s btn-d'}
+function modBet(f){const i=document.getElementById('cinp');let v=parseFloat(i.value)||0;i.value=f==='max'?Math.floor(st.bal):Math.max(1,Math.floor(v*f))}
+function clickCrash(){
+  if(cp==='idle'){
+    if(cm==='coin'){const b=Math.floor(parseFloat(document.getElementById('cinp').value)||0);if(b<=0||b>st.bal)return alert('Ошибка ставки');st.bal-=b;cbet=b}
+    else{const u=Number(document.getElementById('csel').value),idx=st.inv.findIndex(x=>x.uid===u);if(idx===-1)return alert('Нет скина');cbet=getS(st.inv[idx].id).p;st.inv.splice(idx,1)}
+    const boost=isNewbieBoost();
+    st.wager+=cbet;st.cnt.cr++;save();
+
+    const r=Math.random();
+    if(boost){
+      cstop=+(1.85+r*2.65).toFixed(2);
+    }else{
+      if(r<0.22)cstop=1.00;
+      else if(r<0.77)cstop=+(1.02+Math.random()*0.33).toFixed(2);
+      else cstop=Math.min(25,+(1.36/(1-Math.random()*0.88)).toFixed(2));
+    }
+
+    cx=1;cp='fly';updCrash();
+    ctmr=setInterval(()=>{cx=+(cx+0.01*Math.pow(cx,.65)).toFixed(2);if(cx>=cstop){cx=cstop;clearInterval(ctmr);if(cp==='fly'){st.lost+=cbet;save()}cp='boom';updCrash();setTimeout(()=>{cp='idle';updCrash()},1600)}else updCrash()},60);
+  }else if(cp==='fly'){
+    const w=Math.floor(cbet*cx);cp='out';
+    if(cm==='coin'){st.bal+=w;document.getElementById('cmsg').innerText=`Забрали +${w} 🪙 на ${cx.toFixed(2)}x!`}
+    else{let best=SKINS[0];SKINS.forEach(s=>{if(s.p<=w)best=s});st.inv.push({uid:Date.now(),id:best.id});const df=w-best.p;if(df>0)st.bal+=df;document.getElementById('cmsg').innerText=`Вывод: ${best.w} | ${best.s}`+(df>0?` + ${df} 🪙`:'')}
+    save();updCrash();
+  }
+}
+function updCrash(){
+  const el=document.getElementById('cx'),b=document.getElementById('cbtn'),rk=document.getElementById('rk');
+  el.innerText=cx.toFixed(2)+'x';const sh=Math.min(115,(cx-1)*32);rk.style.transform=`translate(${sh*1.4}px,-${sh}px)`;
+  if(cp==='idle'){el.style.color='#fff';rk.innerText='🚀';rk.style.transform='translate(0,0)';document.getElementById('cmsg').innerText='Сделайте ставку';b.className='btn btn-g';b.innerText='Запустить';b.disabled=false}
+  else if(cp==='fly'){el.style.color='var(--ac)';document.getElementById('cmsg').innerText=`Выигрыш: ${Math.floor(cbet*cx)} 🪙`;b.className='btn';b.innerText=`Забрать (${Math.floor(cbet*cx)} 🪙)`;b.disabled=false}
+  else if(cp==='out'){el.style.color='var(--gn)';b.className='btn btn-d';b.innerText='Ждём взрыва...';b.disabled=true}
+  else{el.style.color='var(--rd)';rk.innerText='💥';document.getElementById('cmsg').innerText=`Взрыв на ${cstop.toFixed(2)}x`;b.className='btn btn-r';b.innerText='Взрыв';b.disabled=true}
+}
+
+// === СЕКРЕТНЫЕ КОДЫ, ЛИМИТНЫЕ ПРОМОКОДЫ И РЕФЕРАЛКА 50% ===
+const LIMITED_PROMOS = {
+  'bonus50': { amount: 50, maxUses: 3 },
+  'vertu20': { amount: 20, maxUses: 3 }
+};
+
+function notifyReferralTopup(amount) {
+  if (!st.refBy) return;
+  const refReward = Math.floor(amount * 0.5);
+  if (refReward <= 0) return;
+  if (tg && typeof tg.sendData === 'function') {
+    try {
+      tg.sendData(JSON.stringify({
+        type: 'ref_topup',
+        inviter_id: st.refBy,
+        referral_id: st.myId,
+        deposit_amount: amount,
+        bonus_amount: refReward
+      }));
+    } catch (e) {}
+  }
+}
+
+function useSecretCode(){
+  const raw = document.getElementById('pinp').value.trim();
+  if (!raw) return;
+  const key = raw.toLowerCase();
+
+  if (LIMITED_PROMOS[key]) {
+    const cfg = LIMITED_PROMOS[key];
+    const used = st.promoUses[key] || 0;
+    if (used >= cfg.maxUses) {
+      return alert(`⚠️ Лимит активаций кода "${raw}" исчерпан (${cfg.maxUses}/${cfg.maxUses})!`);
+    }
+    st.promoUses[key] = used + 1;
+    st.bal += cfg.amount;
+    document.getElementById('pinp').value = '';
+    save();
+    return alert(`✅ Промокод активирован! +${cfg.amount} 🪙 (осталось активаций: ${cfg.maxUses - st.promoUses[key]})`);
+  }
+
+  const m = raw.match(/^feverdud(\d+)$/i);
+  if (m) {
+    const amount = parseInt(m[1], 10);
+    if (amount <= 0 || amount > 1000000) return alert('❌ Неверный код!');
+    if (st.usedTopups.includes(key)) return alert('⚠️ Этот код пополнения уже использован!');
+    st.usedTopups.push(key);
+    st.bal += amount;
+    document.getElementById('pinp').value = '';
+    notifyReferralTopup(amount);
+    save();
+    const refNote = st.refBy ? `
+👥 Пригласителю начислено 50% (+${Math.floor(amount * 0.5)} 🪙).` : '';
+    return alert(`✅ Баланс пополнен на +${amount} 🪙!${refNote}`);
+  }
+
+  alert('❌ Неверный код!');
+}
+
+function copyRef(){
+  const inp = document.getElementById('ref-link');
+  inp.select();
+  navigator.clipboard && navigator.clipboard.writeText(inp.value);
+  alert('✅ Реферальная ссылка скопирована!');
+}
+
+function sellOne(u){const i=st.inv.findIndex(x=>x.uid===u);if(i===-1)return;st.bal+=getS(st.inv[i].id).p;st.inv.splice(i,1);save()}
+function sellAll(){if(!st.inv.length)return;st.inv.forEach(i=>st.bal+=getS(i.id).p);st.inv=[];save()}
+const QS=[{id:'q1',t:'5 игр в Ракетку',r:100,ok:()=>st.cnt.cr>=5},{id:'q2',t:'3 кейса',r:120,ok:()=>st.cnt.cs>=3},{id:'q3',t:'2 апгрейда',r:150,ok:()=>st.cnt.up>=2},{id:'q4',t:'Оборот 3000 🪙',r:400,ok:()=>st.wager>=3000}];
+function takeQ(id){const q=QS.find(x=>x.id===id);if(!q||!q.ok()||st.qDone.includes(id))return;st.qDone.push(id);st.bal+=q.r;save()}
+function takeCB(){const v=Math.floor(st.lost*(rank().cb/100));if(v<=0)return;st.lost=0;st.bal+=v;save()}
+function takeB5(){if(Date.now()<st.lB5+300000)return;st.lB5=Date.now();const r=rank(),rg=[[5,25],[15,65],[50,180],[140,450],[350,1100]][r.t];const p=SKINS.filter(s=>s.p>=rg[0]&&s.p<=rg[1]),w=p[Math.floor(Math.random()*p.length)]||SKINS[0];st.inv.push({uid:Date.now(),id:w.id});save();alert(`Выпал: ${w.w} | ${w.s} (${w.p} 🪙)`)}
+
+function render(){
+  document.getElementById('bal').innerText=Math.floor(st.bal);
+  document.getElementById('ref-link').value=`https://t.me/${BOT_USERNAME}?start=ref_${st.myId}`;
+  document.getElementById('ref-status').innerText=st.refBy?`Вы пришли по приглашению ID: ${st.refBy} (50% с ваших пополнений идёт ему)`:'Вы перешли без реферальной ссылки';
+
+  document.getElementById('cgrid').innerHTML=CASES.map(c=>`
+    <div class="cbox" onclick="openCasePage('${c.id}')">
+      <div class="crate" style="background:${c.bg};border:2px solid ${c.bd}"><div class="crate-top"></div><div class="crate-lock">🔒</div></div>
+      <div style="font-weight:800;font-size:13px">${c.name}</div>
+      <div style="color:var(--ac);font-weight:700;font-size:12px;margin-top:3px">${c.price===0?'Бесплатно':c.price+' 🪙'}</div>
+    </div>`).join('');
+  updCaseBtn();renderUpg();
+  document.getElementById('csel').innerHTML=st.inv.map(i=>{const s=getS(i.id);return`<option value="${i.uid}">${s.w} | ${s.s} (${s.p} 🪙)</option>`}).join('')||'<option>Пусто</option>';
+  document.getElementById('inv-grid').innerHTML=st.inv.map(i=>{const s=getS(i.id);return`<div class="scard r-${s.r}"><div style="font-size:11px;font-weight:800;color:var(--ac)">${s.p} 🪙</div><div class="art">${wSVG(s.t,RHEX[s.r])}</div><div style="font-size:11px;font-weight:700">${s.w}</div><div style="font-size:10px;color:var(--mt)">${s.s}</div><button class="btn btn-s btn-g" style="width:100%;margin-top:5px" onclick="sellOne(${i.uid})">Продать</button></div>`}).join('')||'<div style="font-size:12px;color:var(--mt)">Пусто</div>';
+  const r=rank(),cb=Math.floor(st.lost*(r.cb/100));
+  document.getElementById('st-w').innerText=`${Math.floor(st.wager)} 🪙 • ${r.n}`;
+  document.getElementById('st-cb').innerText=`Кешбэк ${r.cb}%`;
+  document.getElementById('cb-val').innerText=cb+' 🪙';
+  document.getElementById('cb-btn').disabled=cb<=0;
+  document.getElementById('q-box').innerHTML=QS.map(q=>{
+    const d=st.qDone.includes(q.id),ok=q.ok();
+    const act=d?`<span style="font-size:11px;color:var(--gn);font-weight:700">Забрана награда</span>`:ok?`<button class="btn btn-s btn-g" onclick="takeQ('${q.id}')">Забрать +${q.r}</button>`:`<span style="font-size:11px;color:var(--mt)">Нельзя забрать</span>`;
+    return`<div class="row"><div><b>${q.t}</b><div style="font-size:11px;color:var(--mt)">+${q.r} 🪙</div></div>${act}</div>`;
+  }).join('');
+}
+setInterval(()=>{updCaseBtn();const l=Math.ceil((st.lB5+300000-Date.now())/1000),b=document.getElementById('b5-btn');if(b){b.disabled=l>0;b.innerText=l>0?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'Открыть'}},1000);
+render();
+</script>
+<script src="game3d.js"></script>
+</body>
+</html>
